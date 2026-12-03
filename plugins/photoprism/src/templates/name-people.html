@@ -1,0 +1,83 @@
+<script id="homelab-name-people">
+(function () {
+  var touch = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  if (!touch) return;
+  var nativeOpen = window.open;
+  window.open = function (url) {
+    if (typeof url === "string" && (url.indexOf("person%3A") >= 0 || url.indexOf("person:") >= 0 || url.indexOf("subject%3A") >= 0 || url.indexOf("subject:") >= 0 || url.indexOf("face%3A") >= 0 || url.indexOf("face:") >= 0)) {
+      location.assign(url);
+      return null;
+    }
+    return nativeOpen.apply(window, arguments);
+  };
+  document.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest(".p-page-subjects .meta-count") : null;
+    if (!el) return;
+    var card = el.closest("[data-uid]");
+    if (!card) return;
+    var uid = card.getAttribute("data-uid");
+    if (!uid) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    location.assign("/library/browse?q=" + encodeURIComponent("subject:" + uid));
+  }, true);
+  var armed = false;
+  function pressEnter(input) {
+    if (!input || !input.isConnected || armed) return;
+    if (!(input.value || "").trim()) return;
+    armed = true;
+    setTimeout(function () { armed = false; }, 700);
+    input.dispatchEvent(new KeyboardEvent("keyup", {
+      key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true
+    }));
+  }
+  function bind(input) {
+    if (input.dataset.homelabName) return;
+    input.dataset.homelabName = "1";
+    input.setAttribute("enterkeyhint", "done");
+    var onNew = !!input.closest(".p-page-faces");
+    if (onNew) {
+      input.addEventListener("blur", function () {
+        setTimeout(function () {
+          if (!input.isConnected) return;
+          pressEnter(input);
+        }, 280);
+      });
+    }
+    var host = input.closest(".meta") || input.parentElement;
+    if (!host || host.querySelector(".homelab-save-name")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "homelab-save-name";
+    btn.textContent = "Salva nome";
+    btn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      pressEnter(input);
+    });
+    host.appendChild(btn);
+  }
+  function scan() {
+    var nodes = document.querySelectorAll(".p-page-faces .input-name input, .p-tab-photo-people .input-name input");
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].readOnly) continue;
+      bind(nodes[i]);
+    }
+  }
+  var css = document.createElement("style");
+  css.textContent = "@media (pointer: coarse){" +
+    ".p-page-faces .preview{max-height:34vh}" +
+    ".p-page-faces .input-name input,.p-tab-photo-people .input-name input{font-size:16px !important;min-height:44px}" +
+    ".homelab-save-name{display:block;width:100%;margin:8px 0 10px;min-height:48px;background:#5e2750;color:#fff;border:0;border-radius:12px;font:600 17px system-ui}" +
+    ".p-confirm-dialog .v-btn{min-height:48px;font-size:16px}" +
+    "}";
+  document.documentElement.appendChild(css);
+  var obs = new MutationObserver(scan);
+  function start() {
+    obs.observe(document.body, {childList: true, subtree: true});
+    scan();
+  }
+  if (document.body) start();
+  else document.addEventListener("DOMContentLoaded", start);
+})();
+</script>

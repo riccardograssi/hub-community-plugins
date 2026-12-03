@@ -14,6 +14,8 @@ COPY src/groups/people_groups.py src/groups/server.py src/groups/inject.html /op
 RUN chmod 0755 /opt/opendevtools/cli/plugin_cli.py /opt/opendevtools/mcp/server.py \
  && ln -sf /opt/opendevtools/cli/plugin_cli.py /usr/local/bin/plugin-cli \
  && ln -sf /opt/opendevtools/mcp/server.py /usr/local/bin/plugin-mcp
+COPY src/templates /tmp/homelab-templates
+RUN python3 /tmp/homelab-templates/install.py && rm -rf /tmp/homelab-templates
 ENV HUB_SSO=1 \
     HUB_SSO_PATH=/api/auth/sso \
     PLUGIN_NAME=photoprism \

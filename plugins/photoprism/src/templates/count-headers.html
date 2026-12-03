@@ -1,0 +1,52 @@
+<script id="homelab-count-headers">
+(function () {
+  function extra(url, text, raw) {
+    if (!url || url.indexOf("/api/v1/") < 0) return null;
+    if (raw && /(?:^|\r?\n)\s*x-count\s*:/i.test(raw)) return null;
+    if (!text || text.charAt(0) !== "[") return null;
+    var count;
+    try { count = JSON.parse(text).length; }
+    catch (e) { return null; }
+    var limit = String(count);
+    var offset = "0";
+    try {
+      var params = new URL(url, location.origin).searchParams;
+      if (params.get("count")) limit = params.get("count");
+      if (params.get("offset")) offset = params.get("offset");
+    } catch (e2) {}
+    return {count: String(count), limit: limit, offset: offset};
+  }
+  if (window.fetch) {
+    var nativeFetch = window.fetch;
+    window.fetch = function () {
+      return nativeFetch.apply(this, arguments).then(function (res) {
+        var present = "";
+        try { present = res.headers && res.headers.get("x-count"); } catch (e) {}
+        if (present) return res;
+        var url = res.url || "";
+        if (url.indexOf("/api/v1/") < 0) return res;
+        return res.clone().text().then(function (text) {
+          var add = extra(url, text, "");
+          if (!add) return res;
+          var headers = new Headers(res.headers);
+          headers.set("x-count", add.count);
+          headers.set("x-limit", add.limit);
+          headers.set("x-offset", add.offset);
+          return new Response(text, {status: res.status, statusText: res.statusText, headers: headers});
+        }, function () { return res; });
+      });
+    };
+  }
+  var nativeAll = XMLHttpRequest.prototype.getAllResponseHeaders;
+  XMLHttpRequest.prototype.getAllResponseHeaders = function () {
+    var raw = nativeAll.apply(this, arguments) || "";
+    var url = "";
+    var text = "";
+    try { url = this.responseURL || ""; } catch (e) {}
+    try { text = typeof this.responseText === "string" ? this.responseText : ""; } catch (e2) {}
+    var add = extra(url, text, raw);
+    if (!add) return raw;
+    return raw + "x-count: " + add.count + "\r\nx-limit: " + add.limit + "\r\nx-offset: " + add.offset + "\r\n";
+  };
+})();
+</script>
