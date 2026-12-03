@@ -1,6 +1,8 @@
 ARG OFFICIAL_IMAGE=photoprism/photoprism:latest
 FROM ${OFFICIAL_IMAGE}
 
+LABEL org.opencontainers.image.source="https://github.com/riccardograssi/hub-community-plugins"
+
 USER root
 RUN if ! command -v python3 >/dev/null 2>&1; then \
       (apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*) \
