@@ -1,5 +1,10 @@
 #!/bin/sh
 set -eu
+arch=$(uname -m)
+if [ "$arch" != "aarch64" ]; then
+  echo "refusing to publish from ${arch}: the image on the Pi is arm64 and this push would replace it" >&2
+  exit 1
+fi
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 hub=ghcr.io/riccardograssi/photoprism:hub
 web=ghcr.io/riccardograssi/photoprism:hub-web

@@ -1,4 +1,9 @@
 $ErrorActionPreference = "Stop"
+$arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+if ($arch -ne "Arm64") {
+  Write-Error "refusing to publish from $arch. The image on the Pi is arm64 and this push would replace it."
+  exit 1
+}
 $root = Split-Path -Parent $PSScriptRoot
 $hub = "ghcr.io/riccardograssi/photoprism:hub"
 $web = "ghcr.io/riccardograssi/photoprism:hub-web"

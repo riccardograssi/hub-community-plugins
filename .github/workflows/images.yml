@@ -1,0 +1,75 @@
+name: images
+
+# Community plugin images. Native arm64 on the Pi: the PhotoPrism base
+# image does not fit on the oracle builder. The Pi pulls nothing here and
+# does not recreate a running stack. Production overrides stay where they are.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/**"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: community-images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Pi · build arm64 and push
+    runs-on: [self-hosted, Linux, ARM64, pi]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Log in to the registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN}" ]]; then
+            echo "::error::[community-images] registry token missing"
+            exit 1
+          fi
+          echo "${GH_TOKEN}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push every plugin
+        env:
+          IMAGE_ORG: ghcr.io/riccardograssi
+        run: |
+          set -euo pipefail
+          if [[ "$(uname -m)" != "aarch64" ]]; then
+            echo "::error::[community-images] arm64 images are built on the Pi, got $(uname -m)"
+            exit 1
+          fi
+          sha="${GITHUB_SHA}"
+          found=0
+          for dir in plugins/*; do
+            [[ -f "${dir}/src/Dockerfile" ]] || continue
+            found=1
+            id="$(basename "$dir")"
+            image="${IMAGE_ORG}/${id}"
+            docker build -f "${dir}/src/Dockerfile" \
+              -t "${image}:hub" \
+              -t "${image}:${sha}" \
+              "$dir"
+            docker push "${image}:hub"
+            docker push "${image}:${sha}"
+            if [[ -f "${dir}/src/web/Dockerfile" ]]; then
+              docker build -f "${dir}/src/web/Dockerfile" \
+                -t "${image}:hub-web" \
+                -t "${image}:${sha}-web" \
+                "$dir"
+              docker push "${image}:hub-web"
+              docker push "${image}:${sha}-web"
+            fi
+          done
+          if [[ "$found" -eq 0 ]]; then
+            echo "::error::[community-images] no plugin Dockerfile under plugins/"
+            exit 1
+          fi

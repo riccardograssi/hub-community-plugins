@@ -15,5 +15,7 @@ plugins/<id>/src/Dockerfile               # FROM the official image
 plugins/<id>/src/publish.sh               # push the install image
 ```
 
-Log in once with `docker login ghcr.io`, then run `src/publish.sh`.
+A push to `main` that changes `plugins/` builds every plugin on the Pi
+(native arm64) and pushes `ghcr.io/riccardograssi/<id>:hub` and `:hub-web`.
+`src/publish.sh` does the same build and refuses any machine that is not arm64.
 Hub installs `ghcr.io/riccardograssi/<id>:hub`.
