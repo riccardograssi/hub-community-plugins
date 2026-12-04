@@ -29,18 +29,19 @@ jobs:
 
       - name: Log in to the registry
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CD_REGISTRY_USER: ${{ secrets.CD_REGISTRY_USER }}
+          CD_REGISTRY_TOKEN: ${{ secrets.CD_REGISTRY_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "${GH_TOKEN}" ]]; then
-            echo "::error::[community-images] registry token missing"
+          if [[ -z "${CD_REGISTRY_USER}" || -z "${CD_REGISTRY_TOKEN}" ]]; then
+            echo "::error::[community-images] registry secret missing"
             exit 1
           fi
-          echo "${GH_TOKEN}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${CD_REGISTRY_TOKEN}" | docker login ghcr.io -u "${CD_REGISTRY_USER}" --password-stdin
 
       - name: Build and push every plugin
         env:
-          IMAGE_ORG: ghcr.io/riccardograssi
+          IMAGE_ORG: ghcr.io/${{ secrets.CD_REGISTRY_USER }}
         run: |
           set -euo pipefail
           if [[ "$(uname -m)" != "aarch64" ]]; then
